@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:geolocator/geolocator.dart';
@@ -47,6 +48,7 @@ class _NavigationPageState extends State<NavigationPage> {
   final tts = FlutterTts();
   StreamSubscription<Position>? sub;
   StreamSubscription<Uri>? linkSub;
+  StreamSubscription<dynamic>? shareSub;
   final AppLinks appLinks = AppLinks();
   LatLng current = const LatLng(33.3152, 44.3661);
   Place? destination;
@@ -69,6 +71,7 @@ class _NavigationPageState extends State<NavigationPage> {
     tts.setSpeechRate(0.48);
     _locate();
     _initIncomingLinks();
+    _initIncomingShares();
   }
 
   Future<void> _locate() async {
@@ -102,8 +105,29 @@ class _NavigationPageState extends State<NavigationPage> {
     } catch (_) {}
   }
 
-  void _handleIncomingText(String raw) {
-    final textValue = Uri.decodeComponent(raw.trim());
+  void _initIncomingShares() {
+    shareSub = const EventChannel('com.wasalni.app/share')
+        .receiveBroadcastStream()
+        .listen((value) {
+      if (value is String && value.trim().isNotEmpty) {
+        _handleIncomingText(value);
+      }
+    }, onError: (_) {});
+  }
+
+  Future<void> _handleIncomingText(String raw) async {
+    var textValue = Uri.decodeComponent(raw.trim());
+    final originalUri = Uri.tryParse(textValue);
+    if (originalUri != null &&
+        (originalUri.scheme == 'http' || originalUri.scheme == 'https')) {
+      try {
+        final response = await http.get(originalUri).timeout(const Duration(seconds: 8));
+        final resolved = response.request?.url.toString();
+        if (resolved != null && resolved.isNotEmpty) {
+          textValue = '$textValue $resolved';
+        }
+      } catch (_) {}
+    }
     final patterns = <RegExp>[
       RegExp(r'@(-?\d{1,2}\.\d+),\s*(-?\d{1,3}\.\d+)'),
       RegExp(r'[?&](?:q|query|destination)=(-?\d{1,2}\.\d+),\s*(-?\d{1,3}\.\d+)'),
@@ -194,6 +218,12 @@ class _NavigationPageState extends State<NavigationPage> {
         current = next;
         speed = math.max(0.0, p.speed * 3.6).toDouble();
       });
+      if (destination != null && mounted) {
+        map.move(next, map.camera.zoom);
+      }
+      if (destination != null && route.isNotEmpty) {
+        // Keep the live position centered while navigation is active.
+      });
       if (destination != null && route.isNotEmpty) {
         final progress = _routeProgress(next);
         if (progress.$2 > 100 && DateTime.now().difference(lastReroute).inSeconds > 25) {
@@ -248,7 +278,7 @@ class _NavigationPageState extends State<NavigationPage> {
 
   @override
   void dispose() {
-    sub?.cancel(); linkSub?.cancel(); tts.stop(); search.dispose(); super.dispose();
+    sub?.cancel(); linkSub?.cancel(); shareSub?.cancel(); tts.stop(); search.dispose(); super.dispose();
   }
 
   @override
