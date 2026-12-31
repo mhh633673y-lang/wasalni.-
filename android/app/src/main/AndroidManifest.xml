@@ -4,6 +4,7 @@
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <application
         android:label="وصلني WASALNI"
+        android:icon="@drawable/wasalni_icon"
         android:name="${applicationName}">
         <activity
             android:name=".MainActivity"
