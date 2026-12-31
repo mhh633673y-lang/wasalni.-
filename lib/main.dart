@@ -132,6 +132,8 @@ class _NavigationPageState extends State<NavigationPage> {
       RegExp(r'@(-?\d{1,2}\.\d+),\s*(-?\d{1,3}\.\d+)'),
       RegExp(r'[?&](?:q|query|destination)=(-?\d{1,2}\.\d+),\s*(-?\d{1,3}\.\d+)'),
       RegExp(r'geo:(-?\d{1,2}\.\d+),\s*(-?\d{1,3}\.\d+)'),
+      RegExp(r'!3d(-?\d{1,2}\.\d+)!4d(-?\d{1,3}\.\d+)'),
+      RegExp(r'[?&](?:ll|center|destination)=(-?\d{1,2}\.\d+),\s*(-?\d{1,3}\.\d+)'),
       RegExp(r'(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)'),
     ];
     for (final pattern in patterns) {
