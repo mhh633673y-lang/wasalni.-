@@ -212,28 +212,38 @@ class _NavigationPageState extends State<NavigationPage> {
     if (tracking) return;
     tracking = true;
     sub?.cancel();
-    sub = Geolocator.getPositionStream(locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, distanceFilter: 5)).listen((p) {
+    sub = Geolocator.getPositionStream(
+      locationSettings: const LocationSettings(
+        accuracy: LocationAccuracy.high,
+        distanceFilter: 5,
+      ),
+    ).listen((p) {
+      if (!mounted) return;
       final next = LatLng(p.latitude, p.longitude);
       setState(() {
         current = next;
         speed = math.max(0.0, p.speed * 3.6).toDouble();
       });
-      if (destination != null && mounted) {
+
+      if (destination != null && route.isNotEmpty) {
+        // Follow the live GPS position while navigation is active.
         map.move(next, map.camera.zoom);
-      }
-      if (destination != null && route.isNotEmpty) {
-        // Keep the live position centered while navigation is active.
-      });
-      if (destination != null && route.isNotEmpty) {
         final progress = _routeProgress(next);
-        if (progress.$2 > 100 && DateTime.now().difference(lastReroute).inSeconds > 25) {
+        if (progress.$2 > 100 &&
+            DateTime.now().difference(lastReroute).inSeconds > 25) {
           lastReroute = DateTime.now();
-          _say(tr('ابتعدت عن الطريق، جاري إعادة الحساب', 'Off route. Recalculating', 'لە ڕێگاکە دەرچوویت، ڕێگا نوێ دەکرێتەوە'));
+          _say(tr(
+            'ابتعدت عن الطريق، جاري إعادة الحساب',
+            'Off route. Recalculating',
+            'لە ڕێگاکە دەرچوویت، ڕێگا نوێ دەکرێتەوە',
+          ));
           _buildRoute(announce: false);
         } else {
           setState(() {
             remainingKm = progress.$1 / 1000;
-            if (speed > 5) etaMin = (progress.$1 / (speed / 3.6) / 60).round();
+            if (speed > 5) {
+              etaMin = (progress.$1 / (speed / 3.6) / 60).round();
+            }
           });
         }
       }
