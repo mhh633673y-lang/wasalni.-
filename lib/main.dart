@@ -7,6 +7,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
 import 'package:flutter_tts/flutter_tts.dart';
+import 'package:app_links/app_links.dart';
 
 void main() => runApp(const WasalniApp());
 
@@ -20,9 +21,9 @@ class WasalniApp extends StatelessWidget {
     debugShowCheckedModeBanner: false,
     title: 'WASALNI',
     theme: ThemeData.dark().copyWith(
-      scaffoldBackgroundColor: bg,
+      scaffoldBackgroundColor: const Color(0xFF0B0B14),
       colorScheme: ColorScheme.fromSeed(seedColor: purple, brightness: Brightness.dark),
-      appBarTheme: const AppBarTheme(backgroundColor: bg),
+      appBarTheme: const AppBarTheme(backgroundColor: Color(0xFF0B0B14), elevation: 0),
     ),
     home: const NavigationPage(),
   );
@@ -45,6 +46,8 @@ class _NavigationPageState extends State<NavigationPage> {
   final search = TextEditingController();
   final tts = FlutterTts();
   StreamSubscription<Position>? sub;
+  StreamSubscription<Uri>? linkSub;
+  final AppLinks appLinks = AppLinks();
   LatLng current = const LatLng(33.3152, 44.3661);
   Place? destination;
   List<Place> results = [];
@@ -65,6 +68,7 @@ class _NavigationPageState extends State<NavigationPage> {
     tts.setLanguage(ttsLocale);
     tts.setSpeechRate(0.48);
     _locate();
+    _initIncomingLinks();
   }
 
   Future<void> _locate() async {
@@ -84,6 +88,52 @@ class _NavigationPageState extends State<NavigationPage> {
       map.move(current, 15);
     } catch (_) {
       setState(() => status = tr('تعذر تحديد الموقع', 'Could not get location', 'شوێن دیاری نەکرا'));
+    }
+  }
+
+
+  Future<void> _initIncomingLinks() async {
+    linkSub = appLinks.uriLinkStream.listen((uri) {
+      _handleIncomingText(uri.toString());
+    }, onError: (_) {});
+    try {
+      final initial = await appLinks.getInitialLink();
+      if (initial != null) _handleIncomingText(initial.toString());
+    } catch (_) {}
+  }
+
+  void _handleIncomingText(String raw) {
+    final textValue = Uri.decodeComponent(raw.trim());
+    final patterns = <RegExp>[
+      RegExp(r'@(-?\d{1,2}\.\d+),\s*(-?\d{1,3}\.\d+)'),
+      RegExp(r'[?&](?:q|query|destination)=(-?\d{1,2}\.\d+),\s*(-?\d{1,3}\.\d+)'),
+      RegExp(r'geo:(-?\d{1,2}\.\d+),\s*(-?\d{1,3}\.\d+)'),
+      RegExp(r'(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)'),
+    ];
+    for (final pattern in patterns) {
+      final match = pattern.firstMatch(textValue);
+      if (match != null) {
+        final lat = double.tryParse(match.group(1)!);
+        final lon = double.tryParse(match.group(2)!);
+        if (lat != null && lon != null && lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180) {
+          setState(() {
+            destination = Place('الموقع المستلم', LatLng(lat, lon));
+            search.text = 'الموقع المستلم';
+            results = [];
+          });
+          _buildRoute();
+          return;
+        }
+      }
+    }
+    final parsed = Uri.tryParse(textValue);
+    final query = parsed?.queryParameters['q'] ?? parsed?.queryParameters['query'];
+    if (query != null && query.trim().isNotEmpty) {
+      search.text = query.trim();
+      _searchPlaces();
+    } else if (textValue.startsWith('http')) {
+      search.text = textValue;
+      setState(() => status = 'وصل رابط موقع؛ إذا ما انفتح تلقائياً انسخ إحداثياته والصقها بالبحث.');
     }
   }
 
@@ -198,12 +248,12 @@ class _NavigationPageState extends State<NavigationPage> {
 
   @override
   void dispose() {
-    sub?.cancel(); tts.stop(); search.dispose(); super.dispose();
+    sub?.cancel(); linkSub?.cancel(); tts.stop(); search.dispose(); super.dispose();
   }
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('WASALNI', style: TextStyle(fontWeight: FontWeight.bold, letterSpacing: 2)),
+    appBar: AppBar(title: const Text('WASALNI', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 3, fontSize: 22)),
       actions: [
         DropdownButton<String>(value: lang, underline: const SizedBox(), items: const [
           DropdownMenuItem(value: 'ar', child: Text('عربي')),
@@ -216,7 +266,7 @@ class _NavigationPageState extends State<NavigationPage> {
     body: Column(children: [
       Padding(padding: const EdgeInsets.all(10), child: Row(children: [
         Expanded(child: TextField(controller: search, onSubmitted: (_) => _searchPlaces(),
-          decoration: InputDecoration(hintText: tr('ابحث عن مطعم أو متجر أو عنوان', 'Search places or address', 'گەڕان بۆ شوێن'),
+          decoration: InputDecoration(prefixIcon: const Icon(Icons.search_rounded, color: purple), hintText: tr('وين تريد تروح؟ مكان أو رابط موقع', 'Where to? Place or shared link', 'بۆ کوێ دەچیت؟'),
             filled: true, fillColor: const Color(0xFF20202B), border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none)))),
         const SizedBox(width: 8),
         IconButton.filled(onPressed: loading ? null : _searchPlaces, icon: const Icon(Icons.search), style: IconButton.styleFrom(backgroundColor: purple)),
