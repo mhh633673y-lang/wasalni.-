@@ -253,59 +253,92 @@ class _NavigationPageState extends State<NavigationPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('WASALNI', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 3, fontSize: 22)),
-      actions: [
-        DropdownButton<String>(value: lang, underline: const SizedBox(), items: const [
-          DropdownMenuItem(value: 'ar', child: Text('عربي')),
-          DropdownMenuItem(value: 'en', child: Text('English')),
-          DropdownMenuItem(value: 'ku', child: Text('کوردی')),
-        ], onChanged: _chooseLanguage),
-        IconButton(tooltip: tr('الصوت', 'Voice', 'دەنگ'), icon: Icon(speaking ? Icons.volume_up : Icons.volume_off),
-          onPressed: () => setState(() => speaking = !speaking)),
-      ]),
-    body: Column(children: [
-      Padding(padding: const EdgeInsets.all(10), child: Row(children: [
-        Expanded(child: TextField(controller: search, onSubmitted: (_) => _searchPlaces(),
-          decoration: InputDecoration(prefixIcon: const Icon(Icons.search_rounded, color: purple), hintText: tr('وين تريد تروح؟ مكان أو رابط موقع', 'Where to? Place or shared link', 'بۆ کوێ دەچیت؟'),
-            filled: true, fillColor: const Color(0xFF20202B), border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none)))),
+    backgroundColor: const Color(0xFF090812),
+    body: SafeArea(child: Column(children: [
+      Padding(padding: const EdgeInsets.fromLTRB(18, 12, 18, 10), child: Row(children: [
+        Container(width: 46, height: 46, decoration: BoxDecoration(
+          gradient: const LinearGradient(colors: [Color(0xFFB45CFF), Color(0xFF6424D8)]),
+          borderRadius: BorderRadius.circular(15), boxShadow: [BoxShadow(color: purple.withOpacity(.35), blurRadius: 18, offset: const Offset(0, 5))]),
+          child: const Icon(Icons.navigation_rounded, color: Colors.white, size: 27)),
+        const SizedBox(width: 12),
+        const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('WASALNI', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, letterSpacing: 2.2)),
+          Text('دليلك للطريق', style: TextStyle(fontSize: 11, color: Colors.white54)),
+        ])),
+        _roundAction(Icons.volume_up_rounded, speaking ? Colors.white : Colors.white38, () => setState(() => speaking = !speaking)),
         const SizedBox(width: 8),
-        IconButton.filled(onPressed: loading ? null : _searchPlaces, icon: const Icon(Icons.search), style: IconButton.styleFrom(backgroundColor: purple)),
+        Container(padding: const EdgeInsets.symmetric(horizontal: 8), decoration: BoxDecoration(color: const Color(0xFF211A31), borderRadius: BorderRadius.circular(12), border: Border.all(color: purple.withOpacity(.35))),
+          child: DropdownButton<String>(value: lang, underline: const SizedBox(), dropdownColor: const Color(0xFF211A31), style: const TextStyle(color: Colors.white, fontSize: 12),
+            items: const [DropdownMenuItem(value: 'ar', child: Text('عربي')), DropdownMenuItem(value: 'en', child: Text('EN')), DropdownMenuItem(value: 'ku', child: Text('کوردی'))], onChanged: _chooseLanguage)),
       ])),
-      if (results.isNotEmpty) SizedBox(height: 105, child: ListView.builder(scrollDirection: Axis.horizontal, itemCount: results.length,
-        itemBuilder: (_, i) => SizedBox(width: 250, child: Card(color: const Color(0xFF242431), child: ListTile(
-          title: Text(results[i].name, maxLines: 2, overflow: TextOverflow.ellipsis),
-          subtitle: Text(tr('اضغط لتحديد الوجهة', 'Tap to set destination', 'کرتە بکە بۆ دیاریکردنی مەبەست')),
+      Padding(padding: const EdgeInsets.fromLTRB(16, 2, 16, 12), child: Container(
+        decoration: BoxDecoration(color: const Color(0xFF191624), borderRadius: BorderRadius.circular(18), border: Border.all(color: purple.withOpacity(.32))),
+        child: Row(children: [
+          const Padding(padding: EdgeInsets.only(left: 14, right: 10), child: Icon(Icons.search_rounded, color: Color(0xFFC18BFF), size: 25)),
+          Expanded(child: TextField(controller: search, onSubmitted: (_) => _searchPlaces(), style: const TextStyle(color: Colors.white, fontSize: 14),
+            decoration: InputDecoration(hintText: tr('وين تريد تروح؟ ابحث عن مكان', 'Where to? Search a place', 'بۆ کوێ دەچیت؟'), hintStyle: const TextStyle(color: Colors.white38, fontSize: 13), border: InputBorder.none, contentPadding: const EdgeInsets.symmetric(vertical: 17)))),
+          IconButton(onPressed: loading ? null : _searchPlaces, icon: const Icon(Icons.arrow_forward_rounded, color: Colors.white),
+            style: IconButton.styleFrom(backgroundColor: purple, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)))),
+          const SizedBox(width: 7),
+        ]))),
+      if (results.isNotEmpty) SizedBox(height: 100, child: ListView.builder(scrollDirection: Axis.horizontal, itemCount: results.length,
+        itemBuilder: (_, i) => SizedBox(width: 260, child: Card(color: const Color(0xFF211B2D), child: ListTile(
+          leading: const Icon(Icons.place_rounded, color: Color(0xFFC18BFF)), title: Text(results[i].name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12)),
+          subtitle: Text(tr('اضغط لتحديد الوجهة', 'Tap to choose', 'هەڵبژێرە'), style: const TextStyle(fontSize: 10)),
           onTap: () { setState(() { destination = results[i]; results = []; }); _buildRoute(); },
         ))))),
-      Expanded(child: FlutterMap(mapController: map, options: MapOptions(initialCenter: current, initialZoom: 13),
-        children: [
+      Expanded(child: ClipRRect(borderRadius: const BorderRadius.vertical(top: Radius.circular(25)), child: Stack(children: [
+        FlutterMap(mapController: map, options: MapOptions(initialCenter: current, initialZoom: 13), children: [
           TileLayer(urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', userAgentPackageName: 'com.wasalni.app'),
-          if (route.isNotEmpty) PolylineLayer(polylines: [Polyline(points: route, color: purple, strokeWidth: 6)]),
+          if (route.isNotEmpty) PolylineLayer(polylines: [Polyline(points: route, color: const Color(0xFF9B5CFF), strokeWidth: 7)]),
           MarkerLayer(markers: [
-            Marker(point: current, width: 42, height: 42, child: const Icon(Icons.my_location, color: Colors.lightBlueAccent, size: 34)),
-            if (destination != null) Marker(point: destination!.point, width: 42, height: 42, child: const Icon(Icons.location_on, color: Colors.redAccent, size: 38)),
+            Marker(point: current, width: 48, height: 48, child: Container(decoration: BoxDecoration(color: const Color(0xFF251D3A), shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 2)), child: const Icon(Icons.navigation_rounded, color: Color(0xFF62C8FF), size: 27))),
+            if (destination != null) Marker(point: destination!.point, width: 46, height: 46, child: const Icon(Icons.location_pin, color: Color(0xFFFF547A), size: 43)),
           ]),
+        ]),
+        Positioned(right: 14, top: 14, child: Column(children: [
+          _mapButton(Icons.my_location_rounded, _locate), const SizedBox(height: 9),
+          _mapButton(Icons.add_rounded, () => map.move(map.camera.center, map.camera.zoom + 1)), const SizedBox(height: 9),
+          _mapButton(Icons.remove_rounded, () => map.move(map.camera.center, map.camera.zoom - 1)),
         ])),
-      Container(width: double.infinity, padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-        decoration: const BoxDecoration(color: Color(0xFF1B1B27), borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+        Positioned(left: 14, top: 14, child: Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+          decoration: BoxDecoration(color: const Color(0xE91A1426), borderRadius: BorderRadius.circular(13), border: Border.all(color: purple.withOpacity(.45))),
+          child: Row(children: [Container(width: 7, height: 7, decoration: const BoxDecoration(color: Color(0xFF53E0A1), shape: BoxShape.circle)), const SizedBox(width: 7),
+            Text(tr('GPS متصل', 'GPS READY', 'GPS ئامادەیە'), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700))]))),
+      ]))),
+      Container(width: double.infinity, padding: const EdgeInsets.fromLTRB(18, 15, 18, 18),
+        decoration: const BoxDecoration(color: Color(0xFF15111F), borderRadius: BorderRadius.vertical(top: Radius.circular(25)), boxShadow: [BoxShadow(color: Colors.black45, blurRadius: 22, offset: Offset(0, -5))]),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(status, style: const TextStyle(color: Colors.white70)),
-          const SizedBox(height: 8),
-          Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-            _metric(tr('السرعة', 'Speed', 'خێرایی'), '${speed.toStringAsFixed(0)} km/h'),
-            _metric(tr('المتبقي', 'Remaining', 'ماوە'), '${remainingKm.toStringAsFixed(1)} km'),
-            _metric(tr('الوقت', 'ETA', 'کات'), '$etaMin min'),
-          ]),
-          const SizedBox(height: 8),
+          Row(children: [Expanded(child: Text(status, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white70, fontSize: 12))),
+            if (loading) const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFFB77AFF)))]),
+          const SizedBox(height: 13),
           Row(children: [
-            Expanded(child: OutlinedButton.icon(onPressed: _locate, icon: const Icon(Icons.my_location), label: Text(tr('موقعي', 'My location', 'شوێنی من')))),
-            const SizedBox(width: 8),
-            Expanded(child: FilledButton.icon(onPressed: destination == null || loading ? null : () => _buildRoute(),
-              style: FilledButton.styleFrom(backgroundColor: purple), icon: const Icon(Icons.navigation), label: Text(tr('ابدأ الطريق', 'Start route', 'دەستپێکردنی ڕێگا')))),
-          ])
+            Expanded(child: _metric(tr('السرعة', 'SPEED', 'خێرایی'), '${speed.toStringAsFixed(0)} km/h')),
+            Container(width: 1, height: 34, color: Colors.white12),
+            Expanded(child: _metric(tr('المسافة', 'DISTANCE', 'دووری'), '${remainingKm.toStringAsFixed(1)} km')),
+            Container(width: 1, height: 34, color: Colors.white12),
+            Expanded(child: _metric(tr('الوقت', 'ETA', 'کات'), '$etaMin min')),
+          ]),
+          const SizedBox(height: 14),
+          Row(children: [
+            Expanded(child: OutlinedButton.icon(onPressed: _locate, icon: const Icon(Icons.my_location_rounded, size: 18), label: Text(tr('موقعي', 'My location', 'شوێنی من')),
+              style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: BorderSide(color: purple.withOpacity(.55)), padding: const EdgeInsets.symmetric(vertical: 14), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))))),
+            const SizedBox(width: 10),
+            Expanded(flex: 2, child: FilledButton.icon(onPressed: destination == null || loading ? null : () => _buildRoute(), icon: const Icon(Icons.near_me_rounded, size: 19),
+              label: Text(tr('ابدأ الملاحة', 'Start navigation', 'دەستپێکردنی ڕێگا')),
+              style: FilledButton.styleFrom(backgroundColor: const Color(0xFF873DDB), foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 14), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))))),
+          ]),
         ])),
-    ]),
+    ])),
   );
+
+  Widget _roundAction(IconData icon, Color color, VoidCallback onTap) => Container(
+    decoration: BoxDecoration(color: const Color(0xFF211A31), borderRadius: BorderRadius.circular(13)),
+    child: IconButton(onPressed: onTap, icon: Icon(icon, color: color)));
+
+  Widget _mapButton(IconData icon, VoidCallback onTap) => Material(
+    color: const Color(0xE91A1426), borderRadius: BorderRadius.circular(13),
+    child: InkWell(onTap: onTap, borderRadius: BorderRadius.circular(13), child: SizedBox(width: 42, height: 42, child: Icon(icon, color: Colors.white))));
 
   Widget _metric(String label, String value) => Column(children: [
     Text(label, style: const TextStyle(color: Colors.white60, fontSize: 12)),
